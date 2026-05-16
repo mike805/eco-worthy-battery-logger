@@ -64,7 +64,7 @@ class MyDelegate(DefaultDelegate):
             self.now_date = datetime.datetime.strftime(self.now_dt, "%Y-%m-%d")
             self.now_time = datetime.datetime.strftime(self.now_dt, "%H:%M:%S")
             self.testDecodeParams1()
-        elif self.pending_params2 == True:
+        elif self.pending_params2:
             self.params2 += data
             self.testDecodeParams2()
         else:
@@ -93,7 +93,7 @@ class MyDelegate(DefaultDelegate):
             else:
                 print("Received:", self.params1.hex())
                 self.decodeParams1()
-                if self.get_cell_voltages == False:
+                if not self.get_cell_voltages:
                     self.printDataLong()
                     if self.logfile is not None:
                         self.printDataCsv()
@@ -189,7 +189,7 @@ class MyDelegate(DefaultDelegate):
     def printDataCsv(self):
         file_existed = os.path.exists(self.logfile)
         fp = open(self.logfile, "a")
-        if file_existed == False:
+        if not file_existed:
             header = (
                 "date,time,macaddr,volts,amps,soc_ah,max_ah,watts,soc_pct,temp,switch"
             )
@@ -340,26 +340,22 @@ try:
             # returns True when notification received, False when timeout
             # handleNotification() will be called when a notification is received
             continue
-        if (exit_after_once == True) and (delegate.check_done == True):
+        if exit_after_once and delegate.check_done:
             exit_code = 0
             break
-        if (
-            (exit_if_above is not None)
-            and (delegate.last_soc is not None)
-            and (delegate.last_soc > exit_if_above)
-        ):
+        if exit_if_above is not None \
+           and delegate.last_soc is not None \
+           and delegate.last_soc > exit_if_above:
             exit_code = 2
             break
-        elif (
-            (exit_if_below is not None)
-            and (delegate.last_soc is not None)
-            and (delegate.last_soc < exit_if_below)
-        ):
+        elif exit_if_below is not None \
+                and delegate.last_soc is not None \
+                and delegate.last_soc < exit_if_below:
             exit_code = 3
             break
 
         nowtime = time.time()
-        if send_voltage_query == True:
+        if send_voltage_query:
             send_voltage_query = False
             characteristic.write(b"\xdd\xa5\x04\x00\xff\xfc\x77", withResponse=False)
             print("Sent cell voltage query")
