@@ -261,28 +261,27 @@ exit_if_below = None
 
 cmdline = sys.argv[1:]
 n = 0
-l = len(cmdline)
-while n < l:
+while n < len(cmdline):
     c = cmdline[n]
     if c == "-m":
         n += 1
-        if n < l:
+        if n < len(cmdline):
             device_address = cmdline[n]
     elif c == "-l":
         n += 1
-        if n < l:
+        if n < len(cmdline):
             logfile = cmdline[n]
     elif c == "-i":
         n += 1
-        if n < l:
+        if n < len(cmdline):
             interval = int(cmdline[n])
     elif c == "-a":
         n += 1
-        if n < l:
+        if n < len(cmdline):
             exit_if_above = float(cmdline[n])
     elif c == "-b":
         n += 1
-        if n < l:
+        if n < len(cmdline):
             exit_if_below = float(cmdline[n])
     elif c == "-v":
         get_cell_voltages = True
