@@ -143,12 +143,8 @@ class MyDelegate(DefaultDelegate):
                 print("Received2:", self.params2.hex())
                 self.pending_params2 = False
                 self.n_cells = int(int.from_bytes(self.params2[3:4], "big") / 2)
-                i = 4
-                n = 0
-                while n < self.n_cells:
-                    self.cell_voltages.append(int.from_bytes(self.params2[i: i + 2], "big"))
-                    i += 2
-                    n += 1
+                for i in range(4, 4 + 2 * self.n_cells, 2):
+                    self.cell_voltages.append(int.from_bytes(self.params2[i: i+2], "big"))
                 self.printDataLong()
                 if self.logfile is not None:
                     self.printDataCsv()
@@ -171,10 +167,8 @@ class MyDelegate(DefaultDelegate):
         print("  Temp: {:>6.2f}".format(self.temp))
         print(f"Switch:   {self.switches}")
         if self.n_cells is not None:
-            i = 0
-            while i < self.n_cells:
+            for i in range(self.n_cells):
                 print("Cell{:>2d}: {:>6.3f}".format(i, self.cell_voltages[i] / 1000))
-                i += 1
 
     def printDataCsv(self):
         file_existed = os.path.exists(self.logfile)
@@ -184,10 +178,8 @@ class MyDelegate(DefaultDelegate):
                 "date,time,macaddr,volts,amps,soc_ah,max_ah,watts,soc_pct,temp,switch"
             )
             if self.n_cells is not None:
-                i = 0
-                while i < self.n_cells:
+                for i in range(self.n_cells):
                     header += ",cell{:>02d}".format(i)
-                    i += 1
             fp.write(header + "\n")
         lineout = (
             self.now_date
@@ -213,10 +205,8 @@ class MyDelegate(DefaultDelegate):
             + self.switches
         )
         if self.n_cells is not None:
-            i = 0
-            while i < self.n_cells:
+            for i in range(self.n_cells):
                 lineout += ",{:>.3f}".format(self.cell_voltages[i] / 1000)
-                i += 1
         fp.write(lineout + "\n")
         fp.close()
 
