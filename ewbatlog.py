@@ -56,22 +56,22 @@ class MyDelegate(DefaultDelegate):
             self.params2 = data
             self.params2len = int.from_bytes(data[2:4], "big")
             self.pending_params2 = True
-            self.testDecodeParams2()
+            self.decodeParams2()
         elif data[0:2] == b"\xdd\x03":
             self.params1 = data
             self.params1len = int.from_bytes(data[2:4], "big")
             self.now_dt = datetime.datetime.fromtimestamp(time.time())
             self.now_date = datetime.datetime.strftime(self.now_dt, "%Y-%m-%d")
             self.now_time = datetime.datetime.strftime(self.now_dt, "%H:%M:%S")
-            self.testDecodeParams1()
+            self.decodeParams1()
         elif self.pending_params2:
             self.params2 += data
-            self.testDecodeParams2()
+            self.decodeParams2()
         else:
             self.params1 += data
-            self.testDecodeParams1()
+            self.decodeParams1()
 
-    def testDecodeParams1(self):
+    def decodeParams1(self):
         if self.params1 is None or self.params1len is None:
             return
         # print("len1",self.params1len,"got",len(self.params1))
@@ -92,7 +92,27 @@ class MyDelegate(DefaultDelegate):
                 self.clearVars()
             else:
                 print("Received:", self.params1.hex())
-                self.decodeParams1()
+                self.voltage = int.from_bytes(self.params1[4:6], "big")
+                self.current = int.from_bytes(self.params1[6:8], "big")
+                if self.current > 0x7FFF:
+                    self.current = self.current - 0x10000
+                self.ahrem = int.from_bytes(self.params1[8:10], "big")
+                self.ahmax = int.from_bytes(self.params1[10:12], "big")
+                self.watts = (self.voltage * self.current) / 10000.0
+                if self.ahmax == 0:
+                    self.soc = 0.0
+                else:
+                    self.soc = 100.0 * (self.ahrem / self.ahmax)
+                self.temp = (int.from_bytes(self.params1[27:29], "big") - 2731) * 0.1
+                switches = int.from_bytes(self.params1[24:25], "big")
+                if (switches & 1) == 1:
+                    self.switches = "C+"
+                else:
+                    self.switches = "C-"
+                if (switches & 2) == 2:
+                    self.switches += "D+"
+                else:
+                    self.switches += "D-"
                 if not self.get_cell_voltages:
                     self.printDataLong()
                     if self.logfile is not None:
@@ -100,7 +120,7 @@ class MyDelegate(DefaultDelegate):
                     self.clearVars()
                     self.check_done = True
 
-    def testDecodeParams2(self):
+    def decodeParams2(self):
         if self.params2 is None or self.params2len is None:
             return
         # print("len2",self.params2len,"got",len(self.params2))
@@ -122,48 +142,18 @@ class MyDelegate(DefaultDelegate):
             else:
                 print("Received2:", self.params2.hex())
                 self.pending_params2 = False
-                self.decodeParams2()
+                self.n_cells = int(int.from_bytes(self.params2[3:4], "big") / 2)
+                i = 4
+                n = 0
+                while n < self.n_cells:
+                    self.cell_voltages.append(int.from_bytes(self.params2[i: i + 2], "big"))
+                    i += 2
+                    n += 1
                 self.printDataLong()
                 if self.logfile is not None:
                     self.printDataCsv()
                 self.clearVars()
                 self.check_done = True
-
-    def decodeParams1(self):
-        if self.params1 is None:
-            return
-        self.voltage = int.from_bytes(self.params1[4:6], "big")
-        self.current = int.from_bytes(self.params1[6:8], "big")
-        if self.current > 0x7FFF:
-            self.current = self.current - 0x10000
-        self.ahrem = int.from_bytes(self.params1[8:10], "big")
-        self.ahmax = int.from_bytes(self.params1[10:12], "big")
-        self.watts = (self.voltage * self.current) / 10000.0
-        if self.ahmax == 0:
-            self.soc = 0.0
-        else:
-            self.soc = 100.0 * (self.ahrem / self.ahmax)
-        self.temp = (int.from_bytes(self.params1[27:29], "big") - 2731) * 0.1
-        switches = int.from_bytes(self.params1[24:25], "big")
-        if (switches & 1) == 1:
-            self.switches = "C+"
-        else:
-            self.switches = "C-"
-        if (switches & 2) == 2:
-            self.switches += "D+"
-        else:
-            self.switches += "D-"
-
-    def decodeParams2(self):
-        if self.params2 is None:
-            return
-        self.n_cells = int(int.from_bytes(self.params2[3:4], "big") / 2)
-        i = 4
-        n = 0
-        while n < self.n_cells:
-            self.cell_voltages.append(int.from_bytes(self.params2[i: i + 2], "big"))
-            i += 2
-            n += 1
 
     def printDataLong(self):
         print(f"  Time: {self.now_date} {self.now_time}")
