@@ -85,9 +85,9 @@ class MyDelegate(DefaultDelegate):
                     self.params1.length,
                 )
                 self.clearVars()
-            elif self.params1[len(self.params1) - 1] != 0x77:
+            elif self.params1[-1] != 0x77:
                 print("Received:", self.params1.hex())
-                print("End byte:", self.params1[len(self.params1) - 1].hex())
+                print("End byte:", self.params1[-1].hex())
                 print("End byte invalid")
                 self.clearVars()
             else:
@@ -134,9 +134,9 @@ class MyDelegate(DefaultDelegate):
                     self.params2.length,
                 )
                 self.pending_params2 = False
-            elif self.params2[len(self.params2) - 1] != 0x77:
+            elif self.params2[-1] != 0x77:
                 print("Received:", self.params2.hex())
-                print("End byte:", self.params2[len(self.params2) - 1].hex())
+                print("End byte:", self.params2[-1].hex())
                 print("End byte invalid")
                 self.pending_params2 = False
             else:
