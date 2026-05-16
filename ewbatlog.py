@@ -72,6 +72,8 @@ class MyDelegate(DefaultDelegate):
             self.testDecodeParams1()
 
     def testDecodeParams1(self):
+        if self.params1 is None or self.params1len is None:
+            return
         # print("len1",self.params1len,"got",len(self.params1))
         if len(self.params1) >= (self.params1len + 7):
             if len(self.params1) != (self.params1len + 7):
@@ -93,12 +95,14 @@ class MyDelegate(DefaultDelegate):
                 self.decodeParams1()
                 if self.get_cell_voltages == False:
                     self.printDataLong()
-                    if self.logfile != None:
+                    if self.logfile is not None:
                         self.printDataCsv()
                     self.clearVars()
                     self.check_done = True
 
     def testDecodeParams2(self):
+        if self.params2 is None or self.params2len is None:
+            return
         # print("len2",self.params2len,"got",len(self.params2))
         if len(self.params2) >= (self.params2len + 7):
             if len(self.params2) != (self.params2len + 7):
@@ -120,12 +124,14 @@ class MyDelegate(DefaultDelegate):
                 self.pending_params2 = False
                 self.decodeParams2()
                 self.printDataLong()
-                if self.logfile != None:
+                if self.logfile is not None:
                     self.printDataCsv()
                 self.clearVars()
                 self.check_done = True
 
     def decodeParams1(self):
+        if self.params1 is None:
+            return
         self.voltage = int.from_bytes(self.params1[4:6], "big")
         self.current = int.from_bytes(self.params1[6:8], "big")
         if self.current > 0x7FFF:
@@ -149,26 +155,32 @@ class MyDelegate(DefaultDelegate):
             self.switches += "D-"
 
     def decodeParams2(self):
+        if self.params2 is None:
+            return
         self.n_cells = int(int.from_bytes(self.params2[3:4], "big") / 2)
         i = 4
         n = 0
         while n < self.n_cells:
-            self.cell_voltages.append(int.from_bytes(self.params2[i : i + 2], "big"))
+            self.cell_voltages.append(int.from_bytes(self.params2[i: i + 2], "big"))
             i += 2
             n += 1
 
     def printDataLong(self):
-        print("  Time: " + self.now_date + " " + self.now_time)
+        print(f"  Time: {self.now_date} {self.now_time}")
         print("Bat ID: " + self.device_address)
-        print(" Volts: {:>6.2f}".format(self.voltage / 100))
-        print("  Amps: {:>6.2f}".format(self.current / 100))
-        print("SOC Ah: {:>6.2f}".format(self.ahrem / 100))
-        print("Max Ah: {:>6.2f}".format(self.ahmax / 100))
+        if self.voltage is not None:
+            print(" Volts: {:>6.2f}".format(self.voltage / 100))
+        if self.current is not None:
+            print("  Amps: {:>6.2f}".format(self.current / 100))
+        if self.ahrem is not None:
+            print("SOC Ah: {:>6.2f}".format(self.ahrem / 100))
+        if self.ahmax is not None:
+            print("Max Ah: {:>6.2f}".format(self.ahmax / 100))
         print(" Watts: {:>6.2f}".format(self.watts))
         print(" SOC %: {:>6.2f}".format(self.soc))
         print("  Temp: {:>6.2f}".format(self.temp))
-        print("Switch:   " + self.switches)
-        if self.n_cells != None:
+        print(f"Switch:   {self.switches}")
+        if self.n_cells is not None:
             i = 0
             while i < self.n_cells:
                 print("Cell{:>2d}: {:>6.3f}".format(i, self.cell_voltages[i] / 1000))
@@ -181,7 +193,7 @@ class MyDelegate(DefaultDelegate):
             header = (
                 "date,time,macaddr,volts,amps,soc_ah,max_ah,watts,soc_pct,temp,switch"
             )
-            if self.n_cells != None:
+            if self.n_cells is not None:
                 i = 0
                 while i < self.n_cells:
                     header += ",cell{:>02d}".format(i)
@@ -210,7 +222,7 @@ class MyDelegate(DefaultDelegate):
             + ","
             + self.switches
         )
-        if self.n_cells != None:
+        if self.n_cells is not None:
             i = 0
             while i < self.n_cells:
                 lineout += ",{:>.3f}".format(self.cell_voltages[i] / 1000)
@@ -276,7 +288,7 @@ while n < l:
         get_cell_voltages = True
     n += 1
 
-if device_address == None:
+if device_address is None:
     print(
         "Usage: python ewbatlog.py -m mac-address [-i interval] [-l logfile] [-a pct] [-b pct] [-v]"
     )
@@ -288,7 +300,7 @@ if device_address == None:
 
 exit_after_once = False
 exit_code = 0
-if interval == None:
+if interval is None:
     interval = 1
     exit_after_once = True
 
@@ -332,15 +344,15 @@ try:
             exit_code = 0
             break
         if (
-            (exit_if_above != None)
-            and (delegate.last_soc != None)
+            (exit_if_above is not None)
+            and (delegate.last_soc is not None)
             and (delegate.last_soc > exit_if_above)
         ):
             exit_code = 2
             break
         elif (
-            (exit_if_below != None)
-            and (delegate.last_soc != None)
+            (exit_if_below is not None)
+            and (delegate.last_soc is not None)
             and (delegate.last_soc < exit_if_below)
         ):
             exit_code = 3
